@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VogueLens AR — AI Virtual Try-On &amp; Sustainable Fit Studio</title>
+  <style>
+    :root {
+      --bg: #09090d;
+      --surface: #12121a;
+      --surface-2: #1a1a26;
+      --border: #2a2a3c;
+      --text: #f4f4f7;
+      --muted: #9ca3af;
+      --accent: #a855f7;
+      --accent-2: #14b8a6;
+      --gold: #d4b483;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #1b132d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 13, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #09090d;
+      font-size: 16px;
+    }
+    .brand h1 { font-size: 18px; letter-spacing: 0.4px; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .pill-charity {
+      border-color: rgba(20, 184, 166, 0.55);
+      background: rgba(20, 184, 166, 0.12);
+      color: #5eead4;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 330px 1fr 330px;
+      gap: 20px;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold);
+    }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .control-label strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .fit-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(212, 180, 131, 0.18));
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .garment-list { display: flex; flex-direction: column; gap: 8px; }
+    .garment-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      text-align: left;
+    }
+    .garment-item.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(212, 180, 131, 0.35);
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+    .garment-meta { flex: 1; }
+    .garment-meta .title { font-size: 13px; font-weight: 600; }
+    .garment-meta .sub { font-size: 11px; color: var(--muted); }
+    .viewport-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 25%, #231b38 0%, #0b0b12 75%);
+      min-height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #arVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.42;
+      display: none;
+      transform: scaleX(-1);
+    }
+    #arCanvas {
+      width: 100%;
+      height: 460px;
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-box .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .stat-box .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .size-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(20, 184, 166, 0.14));
+      border: 1px solid rgba(168, 85, 247, 0.45);
+    }
+    .size-badge {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1;
+    }
+    .zone-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .tag-Optimal { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .tag-Snug { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .tag-Relaxed { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+    .tag-Tight { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+    .pair-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+    }
+    footer a { color: #5eead4; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">VL</div>
+      <div>
+        <h1>VogueLens AR</h1>
+        <span>HackTheFashion Global'26 &middot; AI Fit, AR Drape Physics &amp; Eco-Style</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="cameraBtn" type="button">Enable Webcam AR</button>
+      <a class="pill pill-charity" href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">
+        Support Open-Source Charity
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Body and Garment Controls">
+      <h2>1. Anthropometric Profile</h2>
+      <div class="control-group">
+        <div class="control-label"><span>Height</span><strong id="heightVal">172 cm</strong></div>
+        <input id="heightInput" type="range" min="145" max="205" value="172" />
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Chest</span><strong id="chestVal">94 cm</strong></div>
+        <input id="chestInput" type="range" min="74" max="130" value="94" />
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Waist</span><strong id="waistVal">78 cm</strong></div>
+        <input id="waistInput" type="range" min="58" max="118" value="78" />
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Hip</span><strong id="hipVal">98 cm</strong></div>
+        <input id="hipInput" type="range" min="78" max="134" value="98" />
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Preferred Silhouette</span></div>
+        <div class="fit-buttons" id="fitButtons">
+          <button type="button" data-fit="slim">Slim</button>
+          <button type="button" data-fit="regular" class="active">Regular</button>
+          <button type="button" data-fit="oversized">Oversized</button>
+        </div>
+      </div>
+
+      <h2>2. Sustainable Capsule</h2>
+      <div class="garment-list" id="garmentList"></div>
+    </section>
+
+    <section class="card" aria-label="AR Drape Viewport">
+      <div class="hud-bar">
+        <h2>Live AR Cloth Drape &amp; Tension Mesh</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label style="font-size:12px;color:var(--muted);">
+            Breeze <input id="windInput" type="range" min="0" max="100" value="38" style="width:80px;vertical-align:middle;" />
+          </label>
+          <button id="meshToggleBtn" type="button" class="active">AR Wireframe</button>
+        </div>
+      </div>
+
+      <div class="viewport-wrap">
+        <video id="arVideo" autoplay playsinline muted></video>
+        <canvas id="arCanvas" width="560" height="460"></canvas>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="label">Fabric Stiffness</div>
+          <div class="value" id="stiffnessVal">0.28</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Fold Frequency</div>
+          <div class="value" id="foldVal">7.98 Hz</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">CO2e Return Saved</div>
+          <div class="value" id="co2Val" style="color:#4ade80;">5.1 kg</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Water Footprint Saved</div>
+          <div class="value" id="waterVal" style="color:#38bdf8;">2,290 L</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="AI Fit Telemetry">
+      <h2>3. AI Fit Inference</h2>
+      <div class="size-hero">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">Recommended Size</div>
+          <div class="size-badge" id="recSize">M</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13px;font-weight:600;" id="fitScoreVal">Fit Score: 96.4%</div>
+          <div style="font-size:12px;color:#5eead4;" id="confidenceVal">Confidence: 91.2%</div>
+          <div style="font-size:11px;color:var(--muted);" id="returnRiskVal">Return Risk -71.5%</div>
+        </div>
+      </div>
+
+      <h2>Zone Tension Diagnostics</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="zoneList"></div>
+
+      <h2>AI Color-Harmony Pairings</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="pairList"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built open-source for <strong>HackTheFashion Global'26</strong> &middot;
+    Zero-tracking client-side AR &amp; Python ML engine &middot;
+    Give back to open-source maintainers via
+    <a href="https://opencollective.com/opensource" target="_blank" rel="noopener noreferrer">Open Collective (opencollective.com/opensource)</a>.
+  </footer>
+
+  <script>
+    const FIT_EASE = { slim: 2.0, regular: 6.0, oversized: 12.0 };
+
+    const CATALOG = [
+      {
+        id: "vl-trench-01", name: "AeroWeave Recycled Trench", category: "outerwear",
+        fabric: "Recycled Nylon Gabardine", gsm: 240, stretch: 4, drape: 0.45, eco: 91, water: 1850,
+        color: "#c8a97e", price: 198,
+        sizes: { XS: { chest: 92, waist: 78, hip: 96 }, S: { chest: 98, waist: 84, hip: 102 }, M: { chest: 104, waist: 90, hip: 108 }, L: { chest: 112, waist: 98, hip: 116 }, XL: { chest: 120, waist: 106, hip: 124 } }
+      },
+      {
+        id: "vl-silk-02", name: "Lumen Bio-Silk Slip Dress", category: "dress",
+        fabric: "Fermented Bio-Silk Satin", gsm: 115, stretch: 6, drape: 0.92, eco: 95, water: 2400,
+        color: "#8b5cf6", price: 165,
+        sizes: { XS: { chest: 84, waist: 68, hip: 92 }, S: { chest: 90, waist: 74, hip: 98 }, M: { chest: 96, waist: 80, hip: 104 }, L: { chest: 104, waist: 88, hip: 112 }, XL: { chest: 112, waist: 96, hip: 120 } }
+      },
+      {
+        id: "vl-knit-03", name: "Kinetic Merino Rib Pullover", category: "top",
+        fabric: "ZQ Regenerative Merino", gsm: 310, stretch: 22, drape: 0.62, eco: 89, water: 1320,
+        color: "#14b8a6", price: 128,
+        sizes: { XS: { chest: 88, waist: 74, hip: 90 }, S: { chest: 94, waist: 80, hip: 96 }, M: { chest: 100, waist: 86, hip: 102 }, L: { chest: 108, waist: 94, hip: 110 }, XL: { chest: 116, waist: 102, hip: 118 } }
+      },
+      {
+        id: "vl-denim-04", name: "Zero-Dye Hemp Wide Trousers", category: "bottom",
+        fabric: "Organic Hemp-Cotton Selvedge", gsm: 380, stretch: 2, drape: 0.28, eco: 96, water: 3100,
+        color: "#3b82f6", price: 142,
+        sizes: { XS: { chest: 86, waist: 68, hip: 94 }, S: { chest: 92, waist: 74, hip: 100 }, M: { chest: 98, waist: 80, hip: 106 }, L: { chest: 106, waist: 88, hip: 114 }, XL: { chest: 114, waist: 96, hip: 122 } }
+      },
+      {
+        id: "vl-blazer-05", name: "Noir Structured Tencel Blazer", category: "outerwear",
+        fabric: "Lyocell Tencel Twill", gsm: 275, stretch: 8, drape: 0.50, eco: 92, water: 1950,
+        color: "#f43f5e", price: 215,
+        sizes: { XS: { chest: 90, waist: 76, hip: 94 }, S: { chest: 96, waist: 82, hip: 100 }, M: { chest: 102, waist: 88, hip: 106 }, L: { chest: 110, waist: 96, hip: 114 }, XL: { chest: 118, waist: 104, hip: 122 } }
+      }
+    ];
+
+    const state = {
+      height: 172,
+      chest: 94,
+      waist: 78,
+      hip: 98,
+      fit: "regular",
+      garmentId: "vl-silk-02",
+      wind: 0.38,
+      showMesh: true,
+      cameraActive: false,
+      lastRec: null
+    };
+
+    function hexToHue(hex) {
+      const c = hex.replace("#", "");
+      const r = parseInt(c.slice(0, 2), 16) / 255;
+      const g = parseInt(c.slice(2, 4), 16) / 255;
+      const b = parseInt(c.slice(4, 6), 16) / 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (d === 0) return 0;
+      let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return ((h * 60) + 360) % 360;
+    }
+
+    function harmonyScore(a, b) {
+      const diff0 = Math.abs(hexToHue(a) - hexToHue(b));
+      const diff = Math.min(diff0, 360 - diff0);
+      const dist = Math.min(Math.abs(diff - 25), Math.abs(diff - 120), Math.abs(diff - 180));
+      return Math.exp(-Math.pow(dist / 35, 2));
+    }
+
+    function evaluateFit(garment) {
+      const targetEase = FIT_EASE[state.fit];
+      const stretchAllow = (garment.stretch / 100) * 18;
+      const weights = garment.category === "bottom"
+        ? { chest: 0.10, waist: 0.45, hip: 0.45 }
+        : { chest: 0.45, waist: 0.30, hip: 0.25 };
+      const body = { chest: state.chest, waist: state.waist, hip: state.hip };
+
+      const scored = Object.entries(garment.sizes).map(([size, dims]) => {
+        let total = 0;
+        const zones = {};
+        for (const [z, w] of Object.entries(weights)) {
+          const actualEase = dims[z] - body[z];
+          const effEase = actualEase + stretchAllow * 0.5;
+          const sigma = 5.5 + stretchAllow * 0.35;
+          total += w * Math.exp(-0.5 * Math.pow((effEase - targetEase) / sigma, 2));
+          if (actualEase < -stretchAllow) zones[z] = "Tight";
+          else if (actualEase < targetEase - 3.5) zones[z] = "Snug";
+          else if (actualEase <= targetEase + 4.5) zones[z] = "Optimal";
+          else zones[z] = "Relaxed";
+        }
+        return { size, score: total, zones };
+      }).sort((a, b) => b.score - a.score);
+
+      const best = scored[0];
+      const margin = Math.max(0, best.score - (scored[1]?.score || 0));
+      const confidence = Math.min(99, Math.max(58, best.score * 82 + margin * 45));
+      const returnRisk = Math.min(78, best.score * 68 + 6);
+      const stiffness = Math.max(0.08, Math.min(0.95, 1 - garment.drape * 0.78));
+      const foldFreq = 2.0 + garment.drape * 6.5;
+      const windResp = Math.max(0.1, (1 - garment.gsm / 500) * garment.drape);
+      const co2 = 3.8 * (returnRisk / 100) + garment.eco / 40;
+      const water = garment.water * (0.5 + 0.5 * best.score);
+
+      const pairs = CATALOG
+        .filter(g => g.id !== garment.id && g.category !== garment.category)
+        .map(g => ({ garment: g, score: harmonyScore(garment.color, g.color) }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 2);
+
+      return { best, confidence, returnRisk, stiffness, foldFreq, windResp, co2, water, pairs };
+    }
+
+    function renderGarmentList() {
+      const list = document.getElementById("garmentList");
+      list.innerHTML = "";
+      CATALOG.forEach(g => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "garment-item" + (g.id === state.garmentId ? " active" : "");
+        btn.innerHTML = `
+          <span class="swatch" style="background:${g.color};"></span>
+          <span class="garment-meta">
+            <div class="title">${g.name}</div>
+            <div class="sub">${g.fabric} &middot; ${g.gsm} GSM &middot; Eco ${g.eco}/100</div>
+          </span>
+          <span style="font-size:12px;color:var(--gold);">$${g.price}</span>
+        `;
+        btn.addEventListener("click", () => {
+          state.garmentId = g.id;
+          renderGarmentList();
+          updateUI();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function updateUI() {
+      const garment = CATALOG.find(g => g.id === state.garmentId);
+      const rec = evaluateFit(garment);
+      state.lastRec = { garment, rec };
+
+      document.getElementById("heightVal").textContent = `${state.height} cm`;
+      document.getElementById("chestVal").textContent = `${state.chest} cm`;
+      document.getElementById("waistVal").textContent = `${state.waist} cm`;
+      document.getElementById("hipVal").textContent = `${state.hip} cm`;
+
+      document.getElementById("recSize").textContent = rec.best.size;
+      document.getElementById("fitScoreVal").textContent = `Fit Score: ${(rec.best.score * 100).toFixed(1)}%`;
+      document.getElementById("confidenceVal").textContent = `Confidence: ${rec.confidence.toFixed(1)}%`;
+      document.getElementById("returnRiskVal").textContent = `Return Risk -${rec.returnRisk.toFixed(1)}%`;
+
+      document.getElementById("stiffnessVal").textContent = rec.stiffness.toFixed(2);
+      document.getElementById("foldVal").textContent = `${rec.foldFreq.toFixed(2)} Hz`;
+      document.getElementById("co2Val").textContent = `${rec.co2.toFixed(2)} kg`;
+      document.getElementById("waterVal").textContent = `${Math.round(rec.water).toLocaleString()} L`;
+
+      const zoneList = document.getElementById("zoneList");
+      zoneList.innerHTML = Object.entries(rec.best.zones).map(([zone, status]) => `
+        <div class="zone-row">
+          <span style="text-transform:capitalize;">${zone} Zone</span>
+          <span class="tag tag-${status}">${status}</span>
+        </div>
+      `).join("");
+
+      const pairList = document.getElementById("pairList");
+      pairList.innerHTML = rec.pairs.map(p => `
+        <div class="pair-card">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="swatch" style="background:${p.garment.color};width:14px;height:14px;"></span>
+            <span>${p.garment.name}</span>
+          </div>
+          <strong style="color:#5eead4;">${Math.round(p.score * 100)}%</strong>
+        </div>
+      `).join("");
+    }
+
+    // Live AR Canvas Renderer
+    const canvas = document.getElementById("arCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function drawARFrame(t) {
+      const time = t * 0.0022;
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle AR tracking grid
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.12)";
+      ctx.lineWidth = 1;
+      for (let x = 40; x < w; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 40; y < h; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      if (!state.lastRec) {
+        requestAnimationFrame(drawARFrame);
+        return;
+      }
+
+      const { garment, rec } = state.lastRec;
+      const cx = w / 2;
+      const scaleH = state.height / 172;
+      const chestHalf = (state.chest / 94) * 58;
+      const waistHalf = (state.waist / 78) * 46;
+      const hipHalf = (state.hip / 98) * 62;
+      const easeMult = state.fit === "oversized" ? 1.15 : state.fit === "slim" ? 0.96 : 1.04;
+
+      // Avatar head & neck silhouette
+      ctx.fillStyle = "rgba(244, 244, 247, 0.14)";
+      ctx.strokeStyle = "rgba(212, 180, 131, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, 72, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Garment drape cloth polygon with physics-driven wave
+      const topY = 114;
+      const waistY = 220;
+      const hemY = garment.category === "top" ? 280 : garment.category === "blazer" ? 300 : Math.min(420, 385 * scaleH);
+      const sway = Math.sin(time * (1.2 + rec.windResp * 2.5)) * (16 * state.wind * rec.windResp);
+
+      const leftShoulder = cx - chestHalf * easeMult;
+      const rightShoulder = cx + chestHalf * easeMult;
+      const leftWaist = cx - waistHalf * easeMult + sway * 0.35;
+      const rightWaist = cx + waistHalf * easeMult + sway * 0.35;
+      const leftHem = cx - hipHalf * (easeMult + garment.drape * 0.16) + sway;
+      const rightHem = cx + hipHalf * (easeMult + garment.drape * 0.16) + sway;
+
+      const grad = ctx.createLinearGradient(leftShoulder, topY, rightHem, hemY);
+      grad.addColorStop(0, garment.color + "dd");
+      grad.addColorStop(0.55, garment.color + "aa");
+      grad.addColorStop(1, garment.color + "66");
+
+      ctx.beginPath();
+      ctx.moveTo(leftShoulder, topY);
+      ctx.quadraticCurveTo(leftWaist, waistY, leftHem, hemY);
+
+      const folds = Math.max(4, Math.round(rec.foldFreq));
+      for (let i = 1; i <= folds; i++) {
+        const u = i / folds;
+        const fx = leftHem + (rightHem - leftHem) * u;
+        const wave = Math.sin(time * 2.4 + i * 1.4) * (7 * garment.drape * (0.4 + state.wind));
+        ctx.lineTo(fx, hemY + wave);
+      }
+
+      ctx.quadraticCurveTo(rightWaist, waistY, rightShoulder, topY);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Optional AR tension wireframe overlay
+      if (state.showMesh) {
+        ctx.strokeStyle = "rgba(94, 234, 212, 0.35)";
+        ctx.lineWidth = 1;
+        for (let row = 1; row <= 6; row++) {
+          const p = row / 7;
+          const y = topY + (hemY - topY) * p;
+          const lx = leftShoulder + (leftHem - leftShoulder) * p + Math.sin(time + row) * 3 * rec.windResp;
+          const rx = rightShoulder + (rightHem - rightShoulder) * p + Math.sin(time + row) * 3 * rec.windResp;
+          ctx.beginPath();
+          ctx.moveTo(lx, y);
+          ctx.lineTo(rx, y);
+          ctx.stroke();
+        }
+        // AR landmark nodes
+        const nodes = [
+          [leftShoulder, topY], [rightShoulder, topY],
+          [leftWaist, waistY], [rightWaist, waistY],
+          [cx, topY + 24], [cx + sway * 0.5, waistY]
+        ];
+        ctx.fillStyle = "#5eead4";
+        nodes.forEach(([nx, ny]) => {
+          ctx.beginPath();
+          ctx.arc(nx, ny, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // HUD overlay caption
+      ctx.fillStyle = "rgba(9, 9, 13, 0.72)";
+      ctx.fillRect(14, 14, 226, 46);
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.55)";
+      ctx.strokeRect(14, 14, 226, 46);
+      ctx.fillStyle = "#f4f4f7";
+      ctx.font = "600 12px -apple-system, sans-serif";
+      ctx.fillText(`AR Overlay: ${garment.name.slice(0, 24)}`, 24, 33);
+      ctx.fillStyle = "#5eead4";
+      ctx.font = "11px monospace";
+      ctx.fillText(`SIZE ${rec.best.size} | FIT ${(rec.best.score * 100).toFixed(0)}% | DRAPE ${garment.drape}`, 24, 50);
+
+      requestAnimationFrame(drawARFrame);
+    }
+
+    // Event bindings
+    ["height", "chest", "waist", "hip"].forEach(key => {
+      document.getElementById(`${key}Input`).addEventListener("input", e => {
+        state[key] = Number(e.target.value);
+        updateUI();
+      });
+    });
+
+    document.getElementById("windInput").addEventListener("input", e => {
+      state.wind = Number(e.target.value) / 100;
+    });
+
+    document.getElementById("fitButtons").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-fit]");
+      if (!btn) return;
+      state.fit = btn.dataset.fit;
+      document.querySelectorAll("#fitButtons button").forEach(b => b.classList.toggle("active", b === btn));
+      updateUI();
+    });
+
+    document.getElementById("meshToggleBtn").addEventListener("click", e => {
+      state.showMesh = !state.showMesh;
+      e.target.classList.toggle("active", state.showMesh);
+    });
+
+    document.getElementById("cameraBtn").addEventListener("click", async e => {
+      const video = document.getElementById("arVideo");
+      if (state.cameraActive) {
+        const stream = video.srcObject;
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+        video.style.display = "none";
+        state.cameraActive = false;
+        e.target.textContent = "Enable Webcam AR";
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Webcam AR is unavailable in this browser context; using Studio Mannequin mode.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        video.srcObject = stream;
+        video.style.display = "block";
+        state.cameraActive = true;
+        e.target.textContent = "Disable Webcam AR";
+      } catch {
+        alert("Camera permission declined — staying in Studio Mannequin AR mode.");
+      }
+    });
+
+    renderGarmentList();
+    updateUI();
+    requestAnimationFrame(drawARFrame);
+  </script>
+</body>
+</html>
